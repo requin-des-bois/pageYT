@@ -284,20 +284,31 @@ function setAddChannelError(message = '') {
 function renderMeta() {
   const generatedAt = state.feed?.meta?.generatedAt ? new Date(state.feed.meta.generatedAt) : null;
   const totalUnwatched = unwatchedVideos(allVisibleVideos()).length;
+  const checkedAt = state.lastCheckedAt
+    ? state.lastCheckedAt.toLocaleTimeString('fr-CA', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      })
+    : null;
+  const checkedSuffix = checkedAt ? ` · Vérifié à ${checkedAt}` : '';
 
   elements.generatedAt.textContent = generatedAt
-    ? `Mis à jour ${relativeTime(state.feed.meta.generatedAt)} · ${formatDateTime(generatedAt)}`
+    ? `Mis à jour ${relativeTime(state.feed.meta.generatedAt)} · ${formatDateTime(generatedAt)}${checkedSuffix}`
     : state.reloading
       ? 'Recherche des vidéos…'
-      : 'En attente de la première mise à jour';
+      : `En attente de la première mise à jour${checkedSuffix}`;
   elements.unwatchedCount.textContent = plural(totalUnwatched, 'vidéo à regarder', 'vidéos à regarder');
 
   if (state.error && state.feed) {
     elements.notice.hidden = false;
-    elements.notice.textContent = 'La dernière actualisation a échoué. La version précédente reste affichée.';
+    elements.notice.textContent =
+      `La dernière actualisation a échoué. La version précédente reste affichée.${checkedSuffix}`;
   } else if (state.error && state.customSources.length) {
     elements.notice.hidden = false;
-    elements.notice.textContent = 'Le flux principal est indisponible; les chaînes ajoutées dans ce navigateur restent affichées.';
+    elements.notice.textContent =
+      `Le flux principal est indisponible; les chaînes ajoutées dans ce navigateur restent affichées.${checkedSuffix}`;
   } else {
     elements.notice.hidden = true;
     elements.notice.textContent = '';
@@ -922,6 +933,7 @@ async function loadFeed({ forceCustomRefresh = false } = {}) {
     state.error = error instanceof Error ? error.message : 'Impossible de charger les vidéos';
   } finally {
     setReloading(false);
+    state.lastCheckedAt = new Date();
     render();
     refreshCustomSources({ force: forceCustomRefresh });
   }
